@@ -1,0 +1,62 @@
+.login { display: grid; place-items: center; padding: var(--esp-5) 0; }
+
+.login__card {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  background: var(--cor-offwhite);
+  border: var(--borda);
+  box-shadow: 8px 8px 0 var(--cor-preto);
+}
+.login__card h1 { font-size: 2.5rem; }
+
+.login__form { display: grid; gap: var(--esp-3); }
+
+.login__campo { display: grid; gap: var(--esp-1); }
+.login__campo label {
+  font-family: var(--fonte-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.login__campo input {
+  padding: var(--esp-3);
+  background: var(--cor-offwhite);
+  border: var(--borda);
+  border-radius: var(--raio);
+}
+.login__campo input:focus { outline: 3px solid var(--cor-acento); outline-offset: 0; }
+
+.login__erro {
+  padding: var(--esp-3);
+  border: 2px solid var(--cor-erro);
+  color: var(--cor-erro);
+  font-size: 0.9rem;
+}
+
+.login__rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  font-size: 0.85rem;
+  color: var(--cor-cinza);
+}
+
+/* Botão pequeno de alternar entre entrar e criar conta */
+.login__alternar {
+  padding: var(--esp-1) var(--esp-3);
+  background: transparent;
+  border: var(--borda);
+  border-radius: var(--raio);
+  color: var(--cor-preto);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background var(--transicao);
+}
+.login__alternar:hover { background: var(--cor-acento); }
