@@ -8,11 +8,23 @@ if (!process.env.JWT_SECRET) {
 
 const app = require("./src/app");
 const { pool } = require("./src/config/db");
+const { migrar } = require("./src/config/migrar");
 
 const PORT = Number(process.env.PORT) || 3001;
 
 const server = app.listen(PORT, "0.0.0.0", async () => {
   console.log(`Serviço de Clientes rodando na porta ${PORT}`);
+
+  // Só no deploy: cria as tabelas se ainda não existirem
+  if (process.env.AUTO_MIGRATE === "true") {
+    try {
+      await migrar();
+      console.log("Tabelas verificadas/criadas");
+    } catch (err) {
+      console.error("Falha ao criar as tabelas:", err.message);
+    }
+  }
+
   try {
     await pool.query("SELECT 1");
     console.log("Conexão com o MySQL OK");
