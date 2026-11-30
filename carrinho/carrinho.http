@@ -1,0 +1,107 @@
+### Testes do serviço de Carrinho
+### Precisa da extensão "REST Client" (humao.rest-client) no VS Code: clique em "Send Request"
+###
+### Antes de testar, gere um token no terminal (pasta carrinho, com o .venv ativo):
+###     python gerar_token.py 1
+### e cole o resultado em @token abaixo.
+
+@base = http://localhost:8001
+@cliente = 1
+@token = COLE_AQUI_O_TOKEN
+### Saúde do serviço
+GET {{base}}/health
+
+### 1) Ver o carrinho (começa vazio)
+GET {{base}}/carrinho/{{cliente}}
+Authorization: Bearer {{token}}
+
+### 2) Adicionar uma camiseta
+POST {{base}}/carrinho/{{cliente}}/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "produtoId": 10,
+  "nome": "Camiseta Básica Branca",
+  "preco": 59.90,
+  "tamanho": "M",
+  "cor": "Branco",
+  "quantidade": 2
+}
+
+### 3) Adicionar uma calça
+POST {{base}}/carrinho/{{cliente}}/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "produtoId": 22,
+  "nome": "Calça Jeans Slim",
+  "preco": 149.90,
+  "tamanho": "40",
+  "cor": "Azul",
+  "quantidade": 1
+}
+
+### 4) Adicionar a mesma camiseta de novo (a quantidade é somada, vira 3)
+POST {{base}}/carrinho/{{cliente}}/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "produtoId": 10,
+  "nome": "Camiseta Básica Branca",
+  "preco": 59.90,
+  "tamanho": "M",
+  "cor": "Branco",
+  "quantidade": 1
+}
+
+### 5) Alterar a quantidade de um item (troque 1 pelo "id" do item que apareceu acima)
+PUT {{base}}/carrinho/{{cliente}}/itens/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantidade": 5
+}
+
+### 6) Remover um item (troque 2 pelo "id" do item)
+DELETE {{base}}/carrinho/{{cliente}}/itens/2
+Authorization: Bearer {{token}}
+
+### 7) Esvaziar o carrinho (o serviço de Pedidos chama isso após a compra)
+DELETE {{base}}/carrinho/{{cliente}}
+Authorization: Bearer {{token}}
+
+### --- Testes de erro ---
+
+### Sem token -> 401
+GET {{base}}/carrinho/{{cliente}}
+
+### Carrinho de outro cliente -> 403
+GET {{base}}/carrinho/999
+Authorization: Bearer {{token}}
+
+### Dados inválidos (preço negativo, quantidade zero) -> 400
+POST {{base}}/carrinho/{{cliente}}/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "produtoId": 10,
+  "nome": "Camiseta",
+  "preco": -5,
+  "tamanho": "M",
+  "cor": "Branco",
+  "quantidade": 0
+}
+
+### Item que não existe -> 404
+PUT {{base}}/carrinho/{{cliente}}/itens/99999
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantidade": 1
+}
