@@ -1,0 +1,86 @@
+### Teste de integração na nuvem: Clientes (Node.js, Alef) + Carrinho + Pedidos (Python, Pedro)
+### Usa o login REAL do serviço de Clientes: o token gerado por ele é aceito pelo Carrinho e pelo Pedidos
+### porque os três usam o mesmo JWT_SECRET no Railway.
+### Rode na ordem, clicando em "Send Request". Troque o e-mail do passo 1 se ele já existir (erro 409).
+
+@clientes = https://clientes-production-840f3932.up.railway.app
+@carrinho = https://carrinho-production-9f8c9b6d.up.railway.app
+@pedidos = https://pedidos-production-af83d644.up.railway.app
+
+### 1) Cadastro (Clientes)
+POST {{clientes}}/clientes/cadastro
+Content-Type: application/json
+
+{
+  "nome": "Pedro Teste Integracao",
+  "email": "pedro.integracao1@teste.com",
+  "senha": "123456",
+  "telefone": "(85) 99999-0000"
+}
+
+### 2) Login (Clientes): guarda o token e o id do cliente
+# @name login
+POST {{clientes}}/clientes/login
+Content-Type: application/json
+
+{
+  "email": "pedro.integracao1@teste.com",
+  "senha": "123456"
+}
+
+###
+@token = {{login.response.body.token}}
+@id = {{login.response.body.cliente.id}}
+
+### 3) Cadastrar endereço de entrega (Clientes): guarda o id do endereço
+# @name endereco
+POST {{clientes}}/clientes/{{id}}/enderecos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "cep": "60000-000",
+  "rua": "Rua das Flores",
+  "numero": "123",
+  "complemento": "Apto 4",
+  "bairro": "Centro",
+  "cidade": "Fortaleza",
+  "uf": "CE",
+  "principal": true
+}
+
+###
+@enderecoId = {{endereco.response.body.id}}
+
+### 4) Colocar item no carrinho (Carrinho) usando o token do Clientes
+POST {{carrinho}}/carrinho/{{id}}/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "produtoId": 10,
+  "nome": "Camiseta Básica Branca",
+  "preco": 59.90,
+  "tamanho": "M",
+  "cor": "Branco",
+  "quantidade": 2
+}
+
+### 5) Finalizar a compra (Pedidos): valida o cliente e busca o endereço no Clientes,
+###    lê e esvazia o Carrinho -> 201, status PAGO, endereço real no pedido
+POST {{pedidos}}/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "enderecoId": {{enderecoId}},
+  "metodoPagamento": "PIX"
+}
+
+### 6) Histórico (Pedidos)
+GET {{pedidos}}/pedidos/cliente/{{id}}
+Authorization: Bearer {{token}}
+
+### 7) Carrinho vazio depois da compra (Carrinho)
+GET {{carrinho}}/carrinho/{{id}}
+Authorization: Bearer {{token}}
