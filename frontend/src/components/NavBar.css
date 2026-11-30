@@ -78,3 +78,9 @@
   letter-spacing: inherit;
 }
 .navbar__sair:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+
+@media (max-width: 480px) {
+  .navbar__usuario { display: none; }
+  .navbar__links { gap: var(--esp-2); font-size: 0.7rem; letter-spacing: 0.02em; }
+}

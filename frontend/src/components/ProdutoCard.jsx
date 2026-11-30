@@ -1,8 +1,37 @@
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { useCarrinho } from "../context/CarrinhoContext";
+import { mensagemDeErro } from "../api/clientesApi";
 import { formatarPreco, precoPix, parcela } from "../utils/formatar";
 import "./ProdutoCard.css";
 
 export default function ProdutoCard({ produto }) {
-  const { nome, preco, precoOriginal, cores, selo, imagem } = produto;
+  const { id, nome, preco, precoOriginal, cores, tamanhos, selo, imagem } = produto;
+  const { cliente } = useAuth();
+  const { adicionar } = useCarrinho();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [tamanho, setTamanho] = useState(tamanhos.length === 1 ? tamanhos[0] : "");
+  const [cor, setCor] = useState(cores[0]);
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState("");
+
+  async function comprar(e) {
+    e.preventDefault();
+    if (!cliente) return navigate("/login", { state: { de: pathname } });
+
+    setEnviando(true);
+    setAviso("");
+    try {
+      await adicionar({ produtoId: id, nome, preco, tamanho, cor, quantidade: 1, imagemUrl: imagem });
+      setAviso("Adicionado ao carrinho.");
+    } catch (erro) {
+      setAviso(mensagemDeErro(erro));
+    } finally {
+      setEnviando(false);
+    }
+  }
 
   return (
     <article className="produto-card">
@@ -29,6 +58,18 @@ export default function ProdutoCard({ produto }) {
         </div>
         <p className="produto-card__pix">{formatarPreco(precoPix(preco))} no Pix</p>
         <p className="produto-card__parcela">ou 5x de {formatarPreco(parcela(preco))}</p>
+
+        <form className="produto-card__compra" onSubmit={comprar}>
+          <select value={tamanho} onChange={(e) => setTamanho(e.target.value)} aria-label={`Tamanho de ${nome}`} required>
+            <option value="" disabled>Tamanho</option>
+            {tamanhos.map((t) => <option key={t}>{t}</option>)}
+          </select>
+          <select value={cor} onChange={(e) => setCor(e.target.value)} aria-label={`Cor de ${nome}`}>
+            {cores.map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <button className="btn" disabled={enviando}>{enviando ? "Adicionando..." : "Adicionar"}</button>
+        </form>
+        <p className="produto-card__aviso" role="status">{aviso}</p>
       </div>
     </article>
   );

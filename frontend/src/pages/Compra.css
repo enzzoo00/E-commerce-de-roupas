@@ -1,0 +1,21 @@
+/* Estilos das páginas de carrinho, checkout e pedidos */
+.compra { display: grid; gap: var(--esp-3); width: 100%; max-width: 760px; margin: 0 auto; padding: var(--esp-4) 0 var(--esp-6); }
+form.compra { padding: 0; }
+.compra h1 { font-size: 2.5rem; }
+.compra h2 { font-size: 1.4rem; }
+.compra__lista { display: grid; gap: var(--esp-3); list-style: none; }
+.compra__caixa { display: grid; gap: var(--esp-2); padding: var(--esp-3); border: var(--borda); }
+.compra__linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+.compra__detalhe { font-family: var(--fonte-mono); font-size: 0.75rem; color: var(--cor-cinza); }
+.compra__quantidade { display: flex; align-items: center; gap: var(--esp-3); }
+.compra__quantidade button { width: 2rem; height: 2rem; background: transparent; border: var(--borda); cursor: pointer; }
+.compra button:disabled { opacity: 0.4; cursor: not-allowed; }
+.compra__link { padding: 0; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.compra .btn { text-align: center; }
+.compra__opcao { display: flex; gap: var(--esp-2); align-items: baseline; }
+.compra__form { display: grid; gap: var(--esp-2); margin-top: var(--esp-3); }
+.compra__campo { display: grid; gap: var(--esp-1); font-size: 0.8rem; }
+.compra__campo input { padding: var(--esp-2); background: var(--cor-offwhite); border: var(--borda); }
+.compra__status { padding: 0 var(--esp-2); background: var(--cor-acento); border: var(--borda); font-family: var(--fonte-mono); font-size: 0.75rem; }
+.compra__aviso { padding: var(--esp-3); border: 2px dashed var(--cor-preto); font-size: 0.85rem; }
+.compra__erro { padding: var(--esp-3); border: 2px solid var(--cor-erro); color: var(--cor-erro); }

@@ -69,3 +69,8 @@
 
 .catalogo__erro { padding: var(--esp-3); border: 2px solid var(--cor-erro); color: var(--cor-erro); margin-bottom: var(--esp-3); }
 .catalogo__vazio { padding: var(--esp-5) 0; text-align: center; font-family: var(--fonte-mono); }
+
+@media (max-width: 480px) {
+  .catalogo__controles { width: 100%; }
+  .catalogo__controles input { flex: 1; min-width: 0; }
+}

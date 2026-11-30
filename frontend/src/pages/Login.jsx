@@ -1,18 +1,19 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { clientesApi, mensagemDeErro } from "../api/clientesApi";
 import "./Login.css";
 
 export default function Login() {
   const { cliente, entrar } = useAuth();
+  const destino = useLocation().state?.de ?? "/";
   const [criando, setCriando] = useState(false); // false = entrar, true = criar conta
   const [form, setForm] = useState({ nome: "", email: "", senha: "" });
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
 
-  // Já logado (ou acabou de logar): volta para o catálogo
-  if (cliente) return <Navigate to="/" replace />;
+  // Já logado (ou acabou de logar): volta para a página de onde veio
+  if (cliente) return <Navigate to={destino} replace />;
 
   const mudar = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
 
