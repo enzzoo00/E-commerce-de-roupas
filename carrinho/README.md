@@ -1,6 +1,6 @@
 # Serviço de Carrinho
 
-Microsserviço do E-commerce de Roupas (Integrante 3 · Python).
+Microsserviço do E-commerce de Roupas (Integrante 3 · Python Pedro Pompeu).
 Adiciona e remove itens, altera quantidades e calcula o total do carrinho de cada cliente.
 
 **Tecnologias:** Python 3.14 · FastAPI · MySQL (`carrinho_db`) · JWT
