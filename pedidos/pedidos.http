@@ -1,0 +1,118 @@
+### Testes do serviço de Pedidos
+### Precisa da extensão "REST Client" (humao.rest-client) no VS Code: clique em "Send Request"
+###
+### Antes de testar:
+###   1. O Carrinho precisa estar rodando (porta 8001), porque o Pedidos lê os itens dele.
+###   2. Gere um token (pasta pedidos, com o .venv ativo):  python gerar_token.py 1
+###      e cole o resultado em @token abaixo. O mesmo token serve para o Carrinho.
+
+@pedidos = http://localhost:8002
+@carrinho = http://localhost:8001
+@cliente = 1
+@token = COLE_AQUI_O_TOKEN
+### Saúde do serviço (mostra quais serviços estão simulados)
+GET {{pedidos}}/health
+
+### 1) Colocar itens no carrinho (serviço de Carrinho)
+POST {{carrinho}}/carrinho/{{cliente}}/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "produtoId": 10,
+  "nome": "Camiseta Básica Branca",
+  "preco": 59.90,
+  "tamanho": "M",
+  "cor": "Branco",
+  "quantidade": 2
+}
+
+### 2) Mais um item no carrinho
+POST {{carrinho}}/carrinho/{{cliente}}/itens
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "produtoId": 22,
+  "nome": "Calça Jeans Slim",
+  "preco": 149.90,
+  "tamanho": "40",
+  "cor": "Azul",
+  "quantidade": 1
+}
+
+### 3) Finalizar a compra com Pix -> 201, status PAGO e carrinho esvaziado
+POST {{pedidos}}/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "metodoPagamento": "PIX"
+}
+
+### 3b) (opcional) Outra compra, agora com cartão: repita os testes 1 e 2 antes
+POST {{pedidos}}/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "metodoPagamento": "CARTAO",
+  "cartao": {
+    "nomeTitular": "PEDRO TESTE",
+    "numeroCartao": "4111111111111111",
+    "validade": "12/30",
+    "cvv": "123"
+  }
+}
+
+### 4) Conferir que o carrinho ficou vazio (serviço de Carrinho)
+GET {{carrinho}}/carrinho/{{cliente}}
+Authorization: Bearer {{token}}
+
+### 5) Histórico de pedidos
+GET {{pedidos}}/pedidos/cliente/{{cliente}}
+Authorization: Bearer {{token}}
+
+### 6) Detalhe de um pedido (troque 1 pelo "id" do pedido criado)
+GET {{pedidos}}/pedidos/1
+Authorization: Bearer {{token}}
+
+### --- Testes de erro ---
+
+### Carrinho vazio -> 400
+POST {{pedidos}}/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "metodoPagamento": "PIX"
+}
+
+### Método de pagamento inválido -> 400
+POST {{pedidos}}/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "metodoPagamento": "BOLETO"
+}
+
+### Cartão sem os dados do cartão -> 400
+POST {{pedidos}}/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "metodoPagamento": "CARTAO"
+}
+
+### Sem token -> 401
+GET {{pedidos}}/pedidos/cliente/{{cliente}}
+
+### Pedidos de outro cliente -> 403
+GET {{pedidos}}/pedidos/cliente/999
+Authorization: Bearer {{token}}
+
+### Pedido que não existe -> 404
+GET {{pedidos}}/pedidos/99999
+Authorization: Bearer {{token}}

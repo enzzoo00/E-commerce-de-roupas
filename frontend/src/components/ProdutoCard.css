@@ -57,3 +57,8 @@
 .produto-card__de { color: var(--cor-cinza); text-decoration: line-through; font-size: 0.85rem; }
 .produto-card__pix { font-weight: 700; font-size: 0.9rem; }
 .produto-card__parcela { font-size: 0.8rem; color: var(--cor-cinza); }
+
+.produto-card__compra { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); margin-top: var(--esp-2); }
+.produto-card__compra select { min-width: 0; padding: var(--esp-2) var(--esp-1); font-size: 0.8rem; background: var(--cor-offwhite); border: var(--borda); }
+.produto-card__compra .btn { grid-column: 1 / -1; padding: var(--esp-2); font-size: 0.8rem; }
+.produto-card__aviso { font-size: 0.75rem; min-height: 1.2em; }

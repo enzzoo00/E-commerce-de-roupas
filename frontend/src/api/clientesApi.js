@@ -1,4 +1,5 @@
 import axios from "axios";
+import { comToken } from "./autorizacao";
 
 // Em produção (Vercel), defina VITE_API_CLIENTES com a URL do serviço no Railway
 const api = axios.create({
@@ -17,4 +18,7 @@ export function mensagemDeErro(erro, padrao = "Algo deu errado. Tente novamente.
 export const clientesApi = {
   login: (email, senha) => api.post("/clientes/login", { email, senha }).then((r) => r.data),
   cadastrar: (dados) => api.post("/clientes/cadastro", dados).then((r) => r.data),
+  listarEnderecos: (id) => api.get(`/clientes/${id}/enderecos`, comToken()).then((r) => r.data),
+  criarEndereco: (id, endereco) =>
+    api.post(`/clientes/${id}/enderecos`, endereco, comToken()).then((r) => r.data),
 };
