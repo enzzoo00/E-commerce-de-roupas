@@ -23,7 +23,7 @@ export default function Navbar({ quantidadeCarrinho = 0 }) {
       </div>
 
       <div className="container navbar__barra">
-        <Link to="/" className="navbar__logo">NOME DA LOJA</Link>
+        <Link to="/" className="navbar__logo">SHIFT</Link>
 
         <nav className="navbar__links">
           <Link to="/">Catálogo</Link>
