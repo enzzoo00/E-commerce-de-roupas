@@ -1,8 +1,10 @@
 # Serviço de Pedidos
 
-Microsserviço do E-commerce de Roupas (Integrante 3 · Python).
+Microsserviço do E-commerce de Roupas (Integrante 3 · Python - Pedro Pompeu).
 Orquestra a compra: valida o cliente, lê o carrinho, confere preço e estoque no catálogo,
 cobra no serviço de pagamento e guarda o histórico de pedidos.
+
+**No ar:** https://pedidos-production-af83d644.up.railway.app/docs
 
 **Tecnologias:** Python 3.14 · FastAPI · MySQL (`pedidos_db`) · httpx · JWT
 
