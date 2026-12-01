@@ -1,0 +1,1075 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API do serviço de Clientes",
+    "version": "1.0.0",
+    "description": "Microsserviço de **Clientes** do E-commerce de Roupas: cadastro, login (JWT), perfil e endereços.\n\n**Como testar aqui:**\n1. Crie uma conta em `POST /clientes/cadastro`.\n2. Entre em `POST /clientes/login` e copie o valor de `token` da resposta.\n3. Clique em **Authorize** (cadeado), cole o token (sem a palavra `Bearer`) e confirme.\n4. Use as demais rotas. Elas só aceitam o `:id` do próprio cliente do token (outro id retorna 403).\n\nO token é um JWT (HS256) com `sub` (id do cliente) e `email`, válido por 8 horas. O mesmo token vale nos serviços de Carrinho e Pedidos."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Servidor atual (o mesmo endereço desta página)"
+    },
+    {
+      "url": "http://localhost:3001",
+      "description": "Local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Sistema",
+      "description": "Saúde do serviço"
+    },
+    {
+      "name": "Autenticação",
+      "description": "Cadastro e login"
+    },
+    {
+      "name": "Clientes",
+      "description": "Perfil do cliente logado"
+    },
+    {
+      "name": "Endereços",
+      "description": "Endereços de entrega do cliente logado"
+    },
+    {
+      "name": "Uso interno",
+      "description": "Rota chamada pelo serviço de Pedidos"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Sistema"
+        ],
+        "summary": "Saúde do serviço",
+        "responses": {
+          "200": {
+            "description": "Serviço no ar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                },
+                "example": {
+                  "status": "ok",
+                  "servico": "clientes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clientes/cadastro": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Cria uma conta",
+        "description": "O e-mail é guardado em minúsculas e precisa ser único. O telefone é opcional.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastroRequest"
+              },
+              "example": {
+                "nome": "Ana Teste",
+                "email": "ana@teste.com",
+                "senha": "123456",
+                "telefone": "(85) 99999-0000"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Conta criada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CadastroResponse"
+                },
+                "example": {
+                  "id": 1,
+                  "nome": "Ana Teste",
+                  "email": "ana@teste.com"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DadosInvalidos"
+          },
+          "409": {
+            "description": "E-mail já cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "mensagem": "Este e-mail já está cadastrado."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clientes/login": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Entra na conta e devolve o token JWT",
+        "description": "A mensagem de erro é a mesma para e-mail inexistente e senha errada, para não revelar quais e-mails existem.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "email": "ana@teste.com",
+                "senha": "123456"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login feito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                },
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "cliente": {
+                    "id": 1,
+                    "nome": "Ana Teste",
+                    "email": "ana@teste.com"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E-mail ou senha não informados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "mensagem": "Informe e-mail e senha."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "mensagem": "E-mail ou senha inválidos."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clientes/{id}": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Perfil do cliente",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do cliente (precisa ser o mesmo do token).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perfil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                },
+                "example": {
+                  "id": 1,
+                  "nome": "Ana Teste",
+                  "email": "ana@teste.com",
+                  "telefone": "(85) 99999-0000",
+                  "criadoEm": "2026-11-26T12:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Proibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/ClienteNaoEncontrado"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Atualiza nome e telefone",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do cliente (precisa ser o mesmo do token).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "description": "O nome é obrigatório e o e-mail não pode ser alterado. Se o telefone for omitido ou vazio, ele é apagado.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarClienteRequest"
+              },
+              "example": {
+                "nome": "Ana Teste Silva",
+                "telefone": "(85) 98888-7777"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Perfil atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DadosInvalidos"
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Proibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/ClienteNaoEncontrado"
+          }
+        }
+      }
+    },
+    "/clientes/{id}/enderecos": {
+      "get": {
+        "tags": [
+          "Endereços"
+        ],
+        "summary": "Lista os endereços",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do cliente (precisa ser o mesmo do token).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "description": "O endereço principal vem primeiro.",
+        "responses": {
+          "200": {
+            "description": "Lista de endereços (pode ser vazia)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Endereco"
+                  }
+                },
+                "example": [
+                  {
+                    "cep": "61600-000",
+                    "rua": "Rua das Flores",
+                    "numero": "123",
+                    "complemento": "Apto 4",
+                    "bairro": "Centro",
+                    "cidade": "Caucaia",
+                    "uf": "CE",
+                    "principal": true,
+                    "id": 1
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Proibido"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Endereços"
+        ],
+        "summary": "Adiciona um endereço",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do cliente (precisa ser o mesmo do token).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "description": "O primeiro endereço vira o principal automaticamente. Com `principal: true`, este endereço passa a ser o principal e os outros são desmarcados.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnderecoRequest"
+              },
+              "example": {
+                "cep": "61600-000",
+                "rua": "Rua das Flores",
+                "numero": "123",
+                "complemento": "Apto 4",
+                "bairro": "Centro",
+                "cidade": "Caucaia",
+                "uf": "CE",
+                "principal": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Endereço criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Endereco"
+                },
+                "example": {
+                  "cep": "61600-000",
+                  "rua": "Rua das Flores",
+                  "numero": "123",
+                  "complemento": "Apto 4",
+                  "bairro": "Centro",
+                  "cidade": "Caucaia",
+                  "uf": "CE",
+                  "principal": true,
+                  "id": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DadosInvalidos"
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Proibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/ClienteNaoEncontrado"
+          }
+        }
+      }
+    },
+    "/clientes/{id}/enderecos/{eid}": {
+      "put": {
+        "tags": [
+          "Endereços"
+        ],
+        "summary": "Edita um endereço",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do cliente (precisa ser o mesmo do token).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "eid",
+            "in": "path",
+            "required": true,
+            "description": "Id do endereço.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "description": "Usa o mesmo corpo do cadastro de endereço.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnderecoRequest"
+              },
+              "example": {
+                "cep": "61600-000",
+                "rua": "Rua das Flores",
+                "numero": "123",
+                "complemento": "Apto 4",
+                "bairro": "Centro",
+                "cidade": "Caucaia",
+                "uf": "CE",
+                "principal": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Endereço atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Endereco"
+                },
+                "example": {
+                  "cep": "61600-000",
+                  "rua": "Rua das Flores",
+                  "numero": "123",
+                  "complemento": "Apto 4",
+                  "bairro": "Centro",
+                  "cidade": "Caucaia",
+                  "uf": "CE",
+                  "principal": true,
+                  "id": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DadosInvalidos"
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Proibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/EnderecoNaoEncontrado"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Endereços"
+        ],
+        "summary": "Remove um endereço",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do cliente (precisa ser o mesmo do token).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "eid",
+            "in": "path",
+            "required": true,
+            "description": "Id do endereço.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "description": "Se o endereço removido era o principal, o mais antigo que sobrar assume como principal.",
+        "responses": {
+          "204": {
+            "description": "Removido (sem corpo)"
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutorizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Proibido"
+          },
+          "404": {
+            "$ref": "#/components/responses/EnderecoNaoEncontrado"
+          }
+        }
+      }
+    },
+    "/clientes/{id}/validar": {
+      "get": {
+        "tags": [
+          "Uso interno"
+        ],
+        "summary": "Confere se o cliente existe (usada pelo serviço de Pedidos)",
+        "description": "Não usa JWT. Se a variável `SERVICE_KEY` estiver definida no serviço, é obrigatório enviar o header `X-Service-Key`; caso contrário a rota fica aberta.",
+        "security": [
+          {
+            "serviceKey": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id do cliente (precisa ser o mesmo do token).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cliente existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidarResponse"
+                },
+                "example": {
+                  "valido": true,
+                  "id": 1,
+                  "nome": "Ana Teste",
+                  "email": "ana@teste.com"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "description": "Chave de serviço ausente ou errada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidar"
+                },
+                "example": {
+                  "valido": false,
+                  "mensagem": "Chave de serviço inválida."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cliente não existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroValidar"
+                },
+                "example": {
+                  "valido": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token devolvido por `POST /clientes/login`. Cole só o token, sem a palavra Bearer."
+      },
+      "serviceKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Service-Key",
+        "description": "Chave entre serviços (só exigida se `SERVICE_KEY` estiver definida)."
+      }
+    },
+    "responses": {
+      "DadosInvalidos": {
+        "description": "Dados inválidos",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErroValidacao"
+            },
+            "example": {
+              "mensagem": "E-mail inválido. A senha deve ter entre 6 e 72 caracteres.",
+              "erros": [
+                "E-mail inválido.",
+                "A senha deve ter entre 6 e 72 caracteres."
+              ]
+            }
+          }
+        }
+      },
+      "IdInvalido": {
+        "description": "Id da URL não é um número",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "mensagem": "ID inválido."
+            }
+          }
+        }
+      },
+      "NaoAutorizado": {
+        "description": "Token ausente, inválido ou expirado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "mensagem": "Token não informado."
+            }
+          }
+        }
+      },
+      "Proibido": {
+        "description": "O id da URL não é o do cliente logado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "mensagem": "Acesso negado."
+            }
+          }
+        }
+      },
+      "ClienteNaoEncontrado": {
+        "description": "Cliente não encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "mensagem": "Cliente não encontrado."
+            }
+          }
+        }
+      },
+      "EnderecoNaoEncontrado": {
+        "description": "Endereço não encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "mensagem": "Endereço não encontrado."
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Saude": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "servico": {
+            "type": "string",
+            "example": "clientes"
+          }
+        }
+      },
+      "CadastroRequest": {
+        "type": "object",
+        "required": [
+          "nome",
+          "email",
+          "senha"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Ana Teste"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 120,
+            "example": "ana@teste.com"
+          },
+          "senha": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "maxLength": 72,
+            "example": "123456"
+          },
+          "telefone": {
+            "type": "string",
+            "description": "Opcional. De 8 a 20 caracteres: dígitos, espaço e ( ) + -",
+            "example": "(85) 99999-0000"
+          }
+        }
+      },
+      "CadastroResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nome": {
+            "type": "string",
+            "example": "Ana Teste"
+          },
+          "email": {
+            "type": "string",
+            "example": "ana@teste.com"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "senha"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "ana@teste.com"
+          },
+          "senha": {
+            "type": "string",
+            "format": "password",
+            "example": "123456"
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT (HS256) com sub = id do cliente e email. Validade de 8 horas."
+          },
+          "cliente": {
+            "$ref": "#/components/schemas/CadastroResponse"
+          }
+        }
+      },
+      "Cliente": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nome": {
+            "type": "string",
+            "example": "Ana Teste"
+          },
+          "email": {
+            "type": "string",
+            "example": "ana@teste.com"
+          },
+          "telefone": {
+            "type": "string",
+            "nullable": true,
+            "example": "(85) 99999-0000"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-26T12:00:00.000Z"
+          }
+        }
+      },
+      "AtualizarClienteRequest": {
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Ana Teste Silva"
+          },
+          "telefone": {
+            "type": "string",
+            "description": "Opcional. Se omitido ou vazio, o telefone é apagado.",
+            "example": "(85) 98888-7777"
+          }
+        }
+      },
+      "EnderecoRequest": {
+        "type": "object",
+        "required": [
+          "cep",
+          "rua",
+          "numero",
+          "bairro",
+          "cidade",
+          "uf"
+        ],
+        "properties": {
+          "cep": {
+            "type": "string",
+            "description": "8 dígitos, com ou sem hífen. É devolvido como 00000-000.",
+            "example": "61600-000"
+          },
+          "rua": {
+            "type": "string",
+            "maxLength": 150,
+            "example": "Rua das Flores"
+          },
+          "numero": {
+            "type": "string",
+            "maxLength": 10,
+            "example": "123"
+          },
+          "complemento": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Apto 4"
+          },
+          "bairro": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Centro"
+          },
+          "cidade": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Caucaia"
+          },
+          "uf": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2,
+            "description": "Duas letras; é devolvida em maiúsculas.",
+            "example": "CE"
+          },
+          "principal": {
+            "type": "boolean",
+            "description": "Só `true` marca como principal.",
+            "default": false
+          }
+        }
+      },
+      "Endereco": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "cep": {
+            "type": "string",
+            "example": "61600-000"
+          },
+          "rua": {
+            "type": "string",
+            "example": "Rua das Flores"
+          },
+          "numero": {
+            "type": "string",
+            "example": "123"
+          },
+          "complemento": {
+            "type": "string",
+            "nullable": true,
+            "example": "Apto 4"
+          },
+          "bairro": {
+            "type": "string",
+            "example": "Centro"
+          },
+          "cidade": {
+            "type": "string",
+            "example": "Caucaia"
+          },
+          "uf": {
+            "type": "string",
+            "example": "CE"
+          },
+          "principal": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "ValidarResponse": {
+        "type": "object",
+        "properties": {
+          "valido": {
+            "type": "boolean",
+            "example": true
+          },
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nome": {
+            "type": "string",
+            "example": "Ana Teste"
+          },
+          "email": {
+            "type": "string",
+            "example": "ana@teste.com"
+          }
+        }
+      },
+      "ErroValidar": {
+        "type": "object",
+        "properties": {
+          "valido": {
+            "type": "boolean",
+            "example": false
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "mensagem": {
+            "type": "string",
+            "example": "Descrição do erro."
+          }
+        }
+      },
+      "ErroValidacao": {
+        "type": "object",
+        "properties": {
+          "mensagem": {
+            "type": "string"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

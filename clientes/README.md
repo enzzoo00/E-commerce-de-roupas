@@ -2,6 +2,7 @@
 
 Cadastro, login (JWT), perfil e endereços. Node.js + Express + MySQL. Porta padrão: **3001**.
 O contrato completo da API está em [API.md](API.md).
+**Documentação interativa (Swagger):** `http://localhost:3001/docs` (no Railway: `https://[URL-DO-SERVICO-DE-CLIENTES]/docs`). A especificação OpenAPI fica em `src/docs/openapi.json` e também é servida em `/docs.json`.
 
 ## Estrutura
 
@@ -15,6 +16,7 @@ clientes/
 │   ├── controllers/       ← recebe a requisição e responde
 │   ├── services/          ← regras de negócio (hash, JWT, validações)
 │   ├── repositories/      ← queries SQL
+│   ├── docs/openapi.json  ← especificação OpenAPI (Swagger)
 │   ├── middlewares/       ← JWT, chave de serviço, erros
 │   └── utils/
 ├── sql/schema.sql
@@ -55,7 +57,7 @@ clientes/
 ## Decisões
 
 - **Senha:** `bcryptjs` (JavaScript puro, instala sem compilar em qualquer Windows).
-- **JWT:** HS256, expira em 2h (`JWT_EXPIRES_IN`), o id do cliente vai no campo `sub`.
+- **JWT:** HS256, expira em 8h (`JWT_EXPIRES_IN`; se a variável não existir, o padrão é 2h), o id do cliente vai no campo `sub`.
 - **Autorização:** o cliente só acessa o próprio `:id`; outro id retorna 403.
 - **Login:** erro genérico para e-mail ou senha inválidos (não revela quais e-mails existem).
 - **Banco próprio:** nenhum outro serviço acessa `clientes_db`; falam com este só por HTTP.

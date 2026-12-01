@@ -16,9 +16,11 @@ export default function ProdutoCard({ produto }) {
   const [cor, setCor] = useState(cores[0]);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
+  const esgotado = tamanhos.length === 0;
 
   async function comprar(e) {
     e.preventDefault();
+    if (esgotado) return;
     if (!cliente) return navigate("/login", { state: { de: pathname } });
 
     setEnviando(true);
@@ -60,14 +62,16 @@ export default function ProdutoCard({ produto }) {
         <p className="produto-card__parcela">ou 5x de {formatarPreco(parcela(preco))}</p>
 
         <form className="produto-card__compra" onSubmit={comprar}>
-          <select value={tamanho} onChange={(e) => setTamanho(e.target.value)} aria-label={`Tamanho de ${nome}`} required>
+          <select value={tamanho} onChange={(e) => setTamanho(e.target.value)} aria-label={`Tamanho de ${nome}`} required={!esgotado} disabled={esgotado}>
             <option value="" disabled>Tamanho</option>
             {tamanhos.map((t) => <option key={t}>{t}</option>)}
           </select>
           <select value={cor} onChange={(e) => setCor(e.target.value)} aria-label={`Cor de ${nome}`}>
             {cores.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <button className="btn" disabled={enviando}>{enviando ? "Adicionando..." : "Adicionar"}</button>
+          <button className="btn" disabled={enviando || esgotado}>
+            {esgotado ? "Esgotado" : enviando ? "Adicionando..." : "Adicionar"}
+          </button>
         </form>
         <p className="produto-card__aviso" role="status">{aviso}</p>
       </div>
