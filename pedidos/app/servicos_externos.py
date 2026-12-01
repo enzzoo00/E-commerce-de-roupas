@@ -3,13 +3,14 @@
 Todas as chamadas externas ficam neste arquivo. Se um colega mudar o nome de uma rota
 ou o formato do JSON, só este arquivo precisa ser ajustado.
 
-Contrato combinado com o serviço de Catálogo/Estoque (Java):
-    GET  /produtos/{id}         -> { "id": 10, "nome": "...", "preco": 59.90 }
-    POST /estoque/abater        <- { "itens": [{ "produtoId", "tamanho", "cor", "quantidade" }] }
-                                -> 200 abateu | 409 estoque insuficiente
-    POST /estoque/devolver      <- mesmo corpo do abater
+Serviço de Catálogo/Estoque (Java, Enzo) — rotas como foram implementadas por ele:
+    GET   /produtos/{id}                  -> { "id": 1, "nome": "...", "preco": 49.90, ... } | 404
+    PATCH /produtos/{id}/estoque/abater   <- { "tamanho": "M", "cor": "preto", "quantidade": 2 }
+                                          -> 200 abateu | 404 sem estoque nesse tamanho/cor | 409 insuficiente
+    POST  /produtos/{id}/estoque          <- mesmo corpo: soma ao estoque (usado para devolver)
+    O estoque é abatido UM item por vez; se um item falhar, os já abatidos são devolvidos.
 
-Contrato combinado com o serviço de Pagamento (Java):
+Contrato proposto ao serviço de Pagamento (Java, ainda não implementado):
     POST /pagamentos            <- { "pedidoId": 1, "valor": 329.60, "metodo": "PIX" | "CARTAO",
                                      "cartao": { "nomeTitular", "numeroCartao", "validade", "cvv" } (só se CARTAO) }
                                 -> { "id": 5, "status": "APROVADO" | "RECUSADO" }
@@ -139,39 +140,64 @@ def preco_atual(item_carrinho: dict) -> Decimal:
     return Decimal(str(resposta.json()["preco"]))
 
 
-def _corpo_estoque(itens: list[dict]) -> dict:
-    return {
-        "itens": [
-            {
-                "produtoId": i["produto_id"],
-                "tamanho": i["tamanho"],
-                "cor": i["cor"],
-                "quantidade": i["quantidade"],
-            }
-            for i in itens
-        ]
-    }
+def _corpo_estoque(item: dict) -> dict:
+    return {"tamanho": item["tamanho"], "cor": item["cor"], "quantidade": item["quantidade"]}
+
+
+def _url_estoque(item: dict) -> str:
+    return f"{config.CATALOGO_URL}/produtos/{item['produto_id']}/estoque"
 
 
 def abater_estoque(itens: list[dict]) -> None:
+    """Abate item por item. Se algum falhar, devolve os que já tinham sido abatidos."""
     if config.USAR_MOCK_CATALOGO:
         return
 
-    resposta = _chamar("Estoque", "POST", f"{config.CATALOGO_URL}/estoque/abater", json=_corpo_estoque(itens))
-    if resposta.status_code == 409:
-        raise ErroServico(409, _mensagem(resposta, "Estoque insuficiente para um ou mais itens."))
-    if resposta.status_code not in (200, 204):
+    abatidos = []
+    for item in itens:
+        try:
+            resposta = _chamar("Estoque", "PATCH", f"{_url_estoque(item)}/abater", json=_corpo_estoque(item))
+        except ErroServico:
+            _devolver_sem_erro(abatidos)
+            raise
+
+        if resposta.status_code in (200, 204):
+            abatidos.append(item)
+            continue
+
+        _devolver_sem_erro(abatidos)
+        descricao = f"\"{item['nome']}\" ({item['tamanho']}, {item['cor']})"
+        if resposta.status_code == 409:
+            raise ErroServico(409, f"Estoque insuficiente para {descricao}.")
+        if resposta.status_code == 404:
+            raise ErroServico(409, f"O produto {descricao} não está disponível nesse tamanho e cor.")
         log.error("Estoque respondeu %s: %s", resposta.status_code, resposta.text)
         raise ErroServico(502, "Não foi possível reservar o estoque.")
 
 
 def devolver_estoque(itens: list[dict]) -> None:
+    """Devolve ao estoque (usado quando o pagamento é recusado)."""
     if config.USAR_MOCK_CATALOGO:
         return
 
-    resposta = _chamar("Estoque", "POST", f"{config.CATALOGO_URL}/estoque/devolver", json=_corpo_estoque(itens))
-    if resposta.status_code not in (200, 204):
-        raise ErroServico(502, "Não foi possível devolver o estoque.")
+    falhas = 0
+    for item in itens:
+        try:
+            resposta = _chamar("Estoque", "POST", _url_estoque(item), json=_corpo_estoque(item))
+            if resposta.status_code not in (200, 201, 204):
+                falhas += 1
+                log.error("Estoque respondeu %s ao devolver: %s", resposta.status_code, resposta.text)
+        except ErroServico:
+            falhas += 1
+    if falhas:
+        raise ErroServico(502, "Não foi possível devolver todo o estoque.")
+
+
+def _devolver_sem_erro(itens: list[dict]) -> None:
+    try:
+        devolver_estoque(itens)
+    except ErroServico as erro:
+        log.error("Falha ao desfazer a reserva de estoque: %s", erro.mensagem)
 
 
 # ---------------------------------------------------------------- Pagamento (Java)
