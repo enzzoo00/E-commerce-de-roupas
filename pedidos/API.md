@@ -26,11 +26,11 @@ Frontend ──► Pedidos
               ├─ 1. Clientes   GET  /clientes/:id/enderecos     o endereço escolhido é dele?
               ├─ 2. Carrinho   GET  /carrinho/:id               itens da compra
               ├─ 3. Catálogo   GET  /produtos/:produtoId        preço real de cada item
-              ├─ 4. Estoque    POST /estoque/abater             reserva as quantidades
+              ├─ 4. Estoque    PATCH /produtos/:id/estoque/abater  reserva as quantidades (item por item)
               ├─ 5. pedidos_db                                  salva AGUARDANDO_PAGAMENTO
               ├─ 6. Pagamento  POST /pagamentos                 cobra o total
               └─ 7. aprovado → PAGO + Carrinho DELETE /carrinho/:id
-                    recusado → PAGAMENTO_RECUSADO + Estoque POST /estoque/devolver
+                    recusado → PAGAMENTO_RECUSADO + Estoque POST /produtos/:id/estoque (devolve)
 ```
 
 O token do cliente é repassado ao Clientes (endereços) e ao Carrinho.
@@ -89,14 +89,16 @@ O pedido é criado mesmo quando o pagamento é recusado; nesse caso vem `"status
 | `PAGO` | Pagamento aprovado, carrinho esvaziado |
 | `PAGAMENTO_RECUSADO` | Pagamento recusado, estoque devolvido |
 
-## Contrato esperado dos outros serviços
+## Rotas usadas dos outros serviços
 
-**Catálogo/Estoque (Java)**
-- `GET /produtos/{id}` → `{ "id": 10, "nome": "...", "preco": 59.90 }`
-- `POST /estoque/abater` com `{ "itens": [{ "produtoId", "tamanho", "cor", "quantidade" }] }` → `200` ou `409` (sem estoque)
-- `POST /estoque/devolver` com o mesmo corpo
+**Catálogo/Estoque (Java), como implementado pelo Enzo**
+- `GET /produtos/{id}` → `{ "id": 1, "nome": "...", "preco": 49.90, ... }` · `404` produto inexistente
+- `PATCH /produtos/{id}/estoque/abater` com `{ "tamanho": "M", "cor": "preto", "quantidade": 2 }` → `200` · `404` sem estoque nesse tamanho/cor · `409` insuficiente
+- `POST /produtos/{id}/estoque` com o mesmo corpo → soma ao estoque (usado para devolver)
 
-**Pagamento (Java)**
+O estoque é abatido um item por vez. Se um item falhar, os itens já abatidos são devolvidos antes de responder o erro.
+
+**Pagamento (Java), contrato proposto (serviço ainda não publicado)**
 - `POST /pagamentos` com `{ "pedidoId", "valor", "metodo": "PIX" | "CARTAO", "cartao"? }` → `{ "id", "status": "APROVADO" | "RECUSADO" }`
 
 Se algum formato mudar, só o arquivo `app/servicos_externos.py` precisa ser ajustado.
