@@ -52,9 +52,9 @@ Variáveis de ambiente
 Crie o arquivo frontend/.env.local (ele não vai para o GitHub) com os endereços dos serviços:
 
 env
-VITE_API_CLIENTES=http://localhost:5173,https://e-commerce-de-roupas.vercel.app
+VITE_API_CLIENTES=https://clientes-production-840f3932.up.railway.app/docs
 VITE_API_CARRINHO=https://carrinho-production-9f8c9b6d.up.railway.app
-VITE_API_CATALOGO=
+VITE_API_CATALOGO=https://clientes-production-840f3932.up.railway.app/docs.json
 VITE_API_PEDIDOS=https://pedidos-production-af83d644.up.railway.app
 
 Use as URLs sem barra no final. Sem VITE_API_CATALOGO, o front tenta http://localhost:8082. Na Vercel, as mesmas variáveis são cadastradas em Settings → Environment Variables.
