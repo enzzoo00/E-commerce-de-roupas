@@ -1,6 +1,6 @@
 Loja virtual de roupas feita em microsserviços. Cada serviço cuida de uma parte do negócio e roda de forma independente, conversando com os outros por API.
 
-Projeto da disciplina [NOME DA DISCIPLINA] · Professor(a): [NOME]
+Projeto da disciplina Projeto e Arquitetura de sistemas · Professor(a): Ronaldo 
 
 🌐 Site no ar: https://e-commerce-de-roupas.vercel.app
 Equipe
