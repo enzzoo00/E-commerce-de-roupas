@@ -16,8 +16,8 @@ Cada serviço (exceto o front-end) tem o seu próprio banco de dados, que só el
 
 Serviço	Pasta	Tecnologia	Integrante	Função
 Front-end	frontend/	React + Vite (Node.js)	1	Login, cadastro, catálogo com busca e filtro, carrinho, checkout e pedidos
-Clientes	[pasta ou link do repositório]	Node.js	1	Cadastro, login (JWT de 8 horas), perfil e endereços
-Carrinho	[pasta ou link do repositório]	Python	3	Adicionar/remover item, alterar quantidade e calcular total
+Clientes	Node.js	1	Cadastro, login (JWT de 8 horas), perfil e endereços
+Carrinho	Python	3	Adicionar/remover item, alterar quantidade e calcular total
 Pedidos	pedidos/	Python + FastAPI	3	Cria o pedido, guarda histórico e status; orquestra a compra
 Catálogo e Estoque	catalogo-estoque/	Java + Spring Boot	2	Buscar e filtrar produtos, consultar e abater estoque
 Pagamento	src/	Java	2	Pix, cartão e consulta de pagamentos
